@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${focusedGpu != null ? 'Ask AI: ' + focusedGpu.modelName : 'AI Shopkeeper - GPU Store'}">AI Shopkeeper</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body th:data-chat-id="${chatId}"
+      th:data-gpu-id="${focusedGpu != null ? focusedGpu.id : ''}"
+      th:data-ai-label="${focusedGpu != null ? 'GPU Specialist' : 'AI Shopkeeper'}"
+      th:data-ajax-url="@{/chat/send-ajax}"
+      th:data-destroy-url="@{/chat/destroy}"
+      th:data-entry-url="@{/chat(gpuId=${focusedGpu != null ? focusedGpu.id : null})}"
+      th:data-csrf-name="${_csrf != null ? _csrf.parameterName : ''}"
+      th:data-csrf-token="${_csrf != null ? _csrf.token : ''}">
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/track}">Track Order</a>
+        <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer" class="active">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container" style="max-width: 920px;">
+    <div class="page-header">
+        <div>
+            <h1 th:text="${focusedGpu != null ? 'GPU Product Specialist' : 'AI Virtual Shopkeeper'}">AI Shopkeeper</h1>
+            <p style="color: var(--muted); font-size: 0.92rem;" th:if="${focusedGpu != null}">
+                This one-time chat is focused only on the GPU below and clears automatically when you close this tab.
+            </p>
+            <p style="color: var(--muted); font-size: 0.92rem;" th:if="${focusedGpu == null}">
+                Tell me your BDT budget, games/apps, PSU, or case size — I only recommend from our
+                <strong style="color: #fff;" th:text="${inStockCount}">0</strong> currently in-stock GPUs. This chat clears when you close this tab.
+            </p>
+        </div>
+
+        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+            <span th:if="${webSearchEnabled}" class="badge badge-in">Live Web Search ON</span>
+            <span th:if="${!webSearchEnabled}" class="badge badge-muted">Web Search Off (Add Tavily Key)</span>
+
+            <form th:action="@{/chat/clear}" method="post" class="keep-chat-on-submit" style="display: inline;">
+                <input type="hidden" name="chatId" id="clearChatId" th:value="${chatId}">
+                <input type="hidden" name="gpuId" th:if="${focusedGpu != null}" th:value="${focusedGpu.id}">
+                <button type="submit" class="btn btn-secondary btn-sm">New Chat</button>
+            </form>
+        </div>
+    </div>
+
+    <div th:if="${!geminiConfigured}" class="alert alert-error">
+        Add your free Gemini API key to <code>gemini.api.key</code> in <code>application.properties</code> and restart the app to activate chat.
+    </div>
+
+    <section th:if="${focusedGpu != null}" class="focused-gpu-banner">
+        <div class="focused-gpu-info">
+            <img th:if="${focusedGpu.imagePath != null}" th:src="@{${focusedGpu.imagePath}}" th:alt="${focusedGpu.modelName}" class="thumb">
+            <div th:if="${focusedGpu.imagePath == null}" class="thumb-placeholder">No Img</div>
+            <div>
+                <div style="font-size: 0.75rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;">
+                    Focused GPU Mode
+                </div>
+                <div style="font-weight: 700; font-size: 1.05rem;" th:text="${focusedGpu.modelName}">GPU Name</div>
+                <div style="font-size: 0.86rem; color: var(--muted); margin-top: 0.2rem;">
+                    <strong style="color: #fff;"
+                            th:text="'৳ ' + ${#numbers.formatDecimal(focusedGpu.price, 1, 'COMMA', 0, 'POINT')}">৳ 0</strong>
+                    •
+                    <span th:if="${focusedGpu.inStock}" style="color: #6ee7b7;"
+                          th:text="'In Stock (' + ${focusedGpu.stockQuantity} + ')'">In Stock</span>
+                    <span th:if="${!focusedGpu.inStock}" style="color: #fca5a5;">Out of Stock</span>
+                </div>
+            </div>
+        </div>
+        <div class="focused-gpu-actions">
+            <a th:href="@{/gpu/{id}(id=${focusedGpu.id})}" class="btn btn-secondary btn-sm">View Specs</a>
+            <a th:if="${focusedGpu.inStock}" th:href="@{/order/{id}(id=${focusedGpu.id})}" class="btn btn-primary btn-sm">Checkout</a>
+            <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Switch to General Shopkeeper</a>
+        </div>
+    </section>
+
+    <section class="chat-shell">
+        <div class="chat-messages" id="chatMessages">
+            <div th:if="${#lists.isEmpty(messages)}" class="chat-empty" id="chatEmpty">
+                <p style="font-size: 1.05rem; color: #fff; font-weight: 600; margin-bottom: 0.4rem;"
+                   th:text="${focusedGpu != null ? 'Ask anything about ' + focusedGpu.modelName : 'How can I help you pick the right GPU today?'}">
+                    Welcome
+                </p>
+                <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1.2rem;">
+                    Click a quick question below or type your own message.
+                </p>
+
+                <div th:if="${focusedGpu != null}" class="starter-prompts">
+                    <button type="button" class="prompt-chip"
+                            data-prompt="How does this GPU perform in modern AAA games at 1080p and 1440p?">
+                        Gaming FPS & performance?
+                    </button>
+                    <button type="button" class="prompt-chip"
+                            data-prompt="What PSU wattage, power cables, and PC case space do I need for this GPU?">
+                        PSU & PC case requirements?
+                    </button>
+                    <button type="button" class="prompt-chip"
+                            data-prompt="Is this GPU good for video editing, Blender 3D, or running local AI models?">
+                        Good for editing, Blender, or AI?
+                    </button>
+                </div>
+
+                <div th:if="${focusedGpu == null}" class="starter-prompts">
+                    <button type="button" class="prompt-chip"
+                            data-prompt="Best in-stock GPU for 1440p gaming under 95,000 BDT with a 550W PSU?">
+                        1440p under ৳95,000 (550W PSU)
+                    </button>
+                    <button type="button" class="prompt-chip"
+                            data-prompt="Which in-stock GPU do you recommend for Blender 3D and local AI models?">
+                        Best in-stock for Blender & AI
+                    </button>
+                    <button type="button" class="prompt-chip"
+                            data-prompt="I want a quiet liquid-cooled GPU from your stock. What are my options and case needs?">
+                        Quiet liquid-cooled options
+                    </button>
+                </div>
+            </div>
+
+            <div th:each="msg : ${messages}"
+                 class="chat-row"
+                 th:classappend="${msg.user ? 'chat-row-user' : 'chat-row-ai'}">
+                <div class="chat-bubble" th:classappend="${msg.user ? 'bubble-user' : 'bubble-ai'}">
+                    <div class="bubble-meta">
+                        <div>
+                            <strong th:text="${msg.user ? 'You' : (focusedGpu != null ? 'GPU Specialist' : 'AI Shopkeeper')}">AI</strong>
+                            <span th:if="${!msg.user && !#lists.isEmpty(msg.sources)}" class="badge badge-in" style="margin-left: 0.4rem;">DB + Web</span>
+                            <span th:if="${!msg.user && #lists.isEmpty(msg.sources)}" class="badge badge-muted" style="margin-left: 0.4rem;">Store DB</span>
+                        </div>
+                        <span th:text="${msg.time}">12:00 PM</span>
+                    </div>
+
+                    <div th:if="${msg.user}" class="bubble-text" th:text="${msg.text}">User message</div>
+                    <div th:if="${!msg.user}" class="bubble-text" th:utext="${msg.html}">AI reply</div>
+
+                    <div th:if="${!msg.user && !#lists.isEmpty(msg.sources)}" class="sources-box">
+                        <div class="sources-label">Web Sources Checked:</div>
+                        <div class="sources-list">
+                            <a th:each="src : ${msg.sources}"
+                               th:href="${src.url}"
+                               th:text="${src.title}"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="source-link">Source</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <form th:action="@{/chat/send}" method="post" class="chat-input-bar" id="chatForm">
+            <input type="hidden" name="chatId" id="formChatId" th:value="${chatId}">
+            <input type="hidden" name="gpuId" th:if="${focusedGpu != null}" th:value="${focusedGpu.id}">
+            <input type="text" name="message" id="messageInput" required autofocus autocomplete="off"
+                   th:placeholder="${focusedGpu != null ? 'Ask about ' + focusedGpu.modelName + ' (FPS, PSU, case fit, editing...)' : 'Ask for a GPU recommendation (e.g., budget in BDT, games, PSU, case size)...'}">
+            <button type="submit" class="btn btn-primary" id="sendBtn" style="padding: 0.65rem 1.4rem;">Send</button>
+        </form>
+    </section>
+</main>
+
+<script th:inline="none">
+    function initGpuChat() {
+        const body = document.body;
+        let chatId = body.dataset.chatId || '';
+        const gpuId = body.dataset.gpuId || '';
+        const aiLabel = body.dataset.aiLabel || 'AI Shopkeeper';
+        const ajaxUrl = body.dataset.ajaxUrl;
+        const destroyUrl = body.dataset.destroyUrl;
+        const entryUrl = body.dataset.entryUrl;
+        const csrfName = body.dataset.csrfName;
+        const csrfToken = body.dataset.csrfToken;
+
+        const msgBox = document.getElementById('chatMessages');
+        const emptyState = document.getElementById('chatEmpty');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const formChatId = document.getElementById('formChatId');
+        const clearChatId = document.getElementById('clearChatId');
+
+        let keepSession = false;
+        let isSending = false;
+
+        function formatNow() {
+            return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function scrollToBottom() {
+            if (msgBox) {
+                msgBox.scrollTop = msgBox.scrollHeight;
+            }
+        }
+
+        function buildMeta(senderLabel, timeText, badgeText, badgeClass) {
+            const meta = document.createElement('div');
+            meta.className = 'bubble-meta';
+
+            const left = document.createElement('div');
+            const nameEl = document.createElement('strong');
+            nameEl.textContent = senderLabel;
+            left.appendChild(nameEl);
+
+            if (badgeText) {
+                const badge = document.createElement('span');
+                badge.className = badgeClass;
+                badge.style.marginLeft = '0.4rem';
+                badge.textContent = badgeText;
+                left.appendChild(badge);
+            }
+
+            const timeEl = document.createElement('span');
+            timeEl.textContent = timeText;
+
+            meta.appendChild(left);
+            meta.appendChild(timeEl);
+            return meta;
+        }
+
+        function appendUserBubble(text) {
+            const row = document.createElement('div');
+            row.className = 'chat-row chat-row-user';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble bubble-user';
+            bubble.appendChild(buildMeta('You', formatNow(), '', ''));
+
+            const content = document.createElement('div');
+            content.className = 'bubble-text';
+            content.textContent = text;
+
+            bubble.appendChild(content);
+            row.appendChild(bubble);
+            msgBox.appendChild(row);
+            scrollToBottom();
+        }
+
+        function appendLoadingBubble() {
+            const row = document.createElement('div');
+            row.className = 'chat-row chat-row-ai';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble bubble-ai bubble-loading';
+            bubble.appendChild(buildMeta(aiLabel, 'Thinking...', '', ''));
+
+            const loaderRow = document.createElement('div');
+            loaderRow.className = 'loading-row';
+
+            const spinner = document.createElement('div');
+            spinner.className = 'spinner-ring';
+
+            const status = document.createElement('div');
+            const title = document.createElement('div');
+            title.className = 'loading-title';
+            title.textContent = 'Generating reply...';
+            const sub = document.createElement('div');
+            sub.className = 'loading-subtitle';
+            sub.textContent = 'Checking live store stock & specs';
+
+            status.appendChild(title);
+            status.appendChild(sub);
+            loaderRow.appendChild(spinner);
+            loaderRow.appendChild(status);
+            bubble.appendChild(loaderRow);
+            row.appendChild(bubble);
+            msgBox.appendChild(row);
+            scrollToBottom();
+            return bubble;
+        }
+
+        function populateAiBubble(bubble, aiHtmlOrError, time, usedWeb, sources, isError) {
+            bubble.classList.remove('bubble-loading');
+            bubble.innerHTML = '';
+
+            const badgeText = isError ? '' : (usedWeb ? 'DB + Web' : 'Store DB');
+            const badgeClass = usedWeb ? 'badge badge-in' : 'badge badge-muted';
+            bubble.appendChild(buildMeta(aiLabel, time || formatNow(), badgeText, badgeClass));
+
+            const content = document.createElement('div');
+            content.className = 'bubble-text';
+            if (isError) {
+                content.style.color = '#fca5a5';
+                content.textContent = aiHtmlOrError;
+            } else {
+                content.innerHTML = aiHtmlOrError;
+            }
+            bubble.appendChild(content);
+
+            if (!isError && Array.isArray(sources) && sources.length > 0) {
+                const box = document.createElement('div');
+                box.className = 'sources-box';
+
+                const label = document.createElement('div');
+                label.className = 'sources-label';
+                label.textContent = 'Web Sources Checked:';
+
+                const list = document.createElement('div');
+                list.className = 'sources-list';
+
+                sources.forEach(function (src) {
+                    if (!src || !src.url) {
+                        return;
+                    }
+                    const link = document.createElement('a');
+                    link.className = 'source-link';
+                    link.href = src.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = src.title || src.url;
+                    list.appendChild(link);
+                });
+
+                if (list.children.length > 0) {
+                    box.appendChild(label);
+                    box.appendChild(list);
+                    bubble.appendChild(box);
+                }
+            }
+
+            scrollToBottom();
+        }
+
+        function setSendingState(sending) {
+            isSending = sending;
+            messageInput.disabled = sending;
+            sendBtn.disabled = sending;
+            sendBtn.innerHTML = '';
+
+            if (sending) {
+                const btnSpinner = document.createElement('span');
+                btnSpinner.className = 'btn-spinner';
+                sendBtn.appendChild(btnSpinner);
+                sendBtn.appendChild(document.createTextNode(' Sending...'));
+            } else {
+                sendBtn.textContent = 'Send';
+            }
+        }
+
+        async function sendMessage(rawText) {
+            const text = (rawText || '').trim();
+            if (!text || isSending) {
+                return;
+            }
+
+            if (emptyState) {
+                emptyState.style.display = 'none';
+            }
+
+            // Show user's message and loading spinner IMMEDIATELY
+            appendUserBubble(text);
+            messageInput.value = '';
+            setSendingState(true);
+            const loadingBubble = appendLoadingBubble();
+
+            const params = new URLSearchParams();
+            params.append('message', text);
+            if (chatId) {
+                params.append('chatId', chatId);
+            }
+            if (gpuId) {
+                params.append('gpuId', gpuId);
+            }
+            if (csrfName && csrfToken) {
+                params.append(csrfName, csrfToken);
+            }
+
+            try {
+                const response = await fetch(ajaxUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+                    body: params
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    populateAiBubble(
+                        loadingBubble,
+                        data.error || 'Could not get a response right now. Please try again.',
+                        formatNow(),
+                        false,
+                        [],
+                        true
+                    );
+                    return;
+                }
+
+                if (data.chatId && data.chatId !== chatId) {
+                    chatId = data.chatId;
+                    body.dataset.chatId = chatId;
+                    if (formChatId) {
+                        formChatId.value = chatId;
+                    }
+                    if (clearChatId) {
+                        clearChatId.value = chatId;
+                    }
+                }
+
+                populateAiBubble(
+                    loadingBubble,
+                    data.aiHtml,
+                    data.time,
+                    data.usedWeb,
+                    data.sources,
+                    false
+                );
+            } catch (err) {
+                populateAiBubble(
+                    loadingBubble,
+                    'Network error while reaching the server. Please check if the app is running and try again.',
+                    formatNow(),
+                    false,
+                    [],
+                    true
+                );
+            } finally {
+                setSendingState(false);
+                messageInput.focus();
+            }
+        }
+
+        scrollToBottom();
+
+        if (chatForm) {
+            chatForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                sendMessage(messageInput.value);
+            });
+        }
+
+        document.querySelectorAll('.prompt-chip').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                sendMessage(btn.dataset.prompt || btn.textContent);
+            });
+        });
+
+        document.querySelectorAll('form.keep-chat-on-submit').forEach(function (form) {
+            form.addEventListener('submit', function () {
+                keepSession = true;
+            });
+        });
+
+        window.addEventListener('pagehide', function () {
+            if (keepSession || !chatId || !destroyUrl) {
+                return;
+            }
+            const params = new URLSearchParams();
+            params.append('chatId', chatId);
+            if (csrfName && csrfToken) {
+                params.append(csrfName, csrfToken);
+            }
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon(destroyUrl, params);
+            } else {
+                fetch(destroyUrl, { method: 'POST', body: params, keepalive: true });
+            }
+        });
+
+        window.addEventListener('pageshow', function (event) {
+            keepSession = false;
+            if (event.persisted && entryUrl) {
+                window.location.replace(entryUrl);
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGpuChat);
+    } else {
+        initGpuChat();
+    }
+</script>
+
+</body>
+</html>

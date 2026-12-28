@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPU Store - Graphics Cards</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/track}">Track Order</a>
+        <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container">
+    <!-- Hero Banner -->
+    <section class="hero-banner">
+        <div>
+            <h1>Find the Exact GPU for Your Build</h1>
+            <p>Browse live stock in BDT with real PC compatibility specs—or tell our AI Shopkeeper your budget, PSU, case size, and games for an instant match.</p>
+        </div>
+        <div class="hero-actions">
+            <a th:href="@{/chat}" class="btn btn-primary" style="padding: 0.8rem 1.4rem;">Ask AI Shopkeeper →</a>
+        </div>
+    </section>
+
+    <!-- Pure HTML Filter Form -->
+    <form th:action="@{/}" method="get" class="filter-bar">
+        <div class="filter-grid">
+            <div class="form-group">
+                <label for="keyword">Search</label>
+                <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                       placeholder="RTX 5060, 1440p, Blender, Liquid...">
+            </div>
+
+            <div class="form-group">
+                <label for="brand">Brand</label>
+                <select id="brand" name="brand">
+                    <option value="">All Brands</option>
+                    <option value="NVIDIA" th:selected="${brand == 'NVIDIA'}">NVIDIA</option>
+                    <option value="AMD" th:selected="${brand == 'AMD'}">AMD</option>
+                    <option value="Intel" th:selected="${brand == 'Intel'}">Intel</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="minVram">Min VRAM</label>
+                <select id="minVram" name="minVram">
+                    <option value="">Any VRAM</option>
+                    <option value="6" th:selected="${minVram == 6}">6GB+</option>
+                    <option value="8" th:selected="${minVram == 8}">8GB+</option>
+                    <option value="12" th:selected="${minVram == 12}">12GB+</option>
+                    <option value="16" th:selected="${minVram == 16}">16GB+</option>
+                    <option value="24" th:selected="${minVram == 24}">24GB+</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="maxPrice">Max Budget (BDT)</label>
+                <input type="number" id="maxPrice" name="maxPrice" min="0" step="1000"
+                       th:value="${maxPrice}" placeholder="e.g., 90000">
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="height: 41px;">Filter</button>
+        </div>
+
+        <div class="filter-footer">
+            <label class="checkbox-row" style="margin-top: 0; font-weight: 400;">
+                <input type="checkbox" name="inStockOnly" value="true" th:checked="${inStockOnly}">
+                Show in-stock GPUs only
+            </label>
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <span style="color: var(--muted); font-size: 0.88rem;"
+                      th:text="${#lists.size(gpus)} + ' GPU(s) found'">0 GPUs found</span>
+                <a th:href="@{/}" class="btn btn-secondary btn-sm">Reset Filters</a>
+            </div>
+        </div>
+    </form>
+
+    <!-- Empty State -->
+    <div th:if="${#lists.isEmpty(gpus)}" class="table-wrapper empty-state">
+        <p style="margin-bottom: 1rem;">No GPUs match your current filters.</p>
+        <a th:href="@{/}" class="btn btn-secondary">Clear Filters</a>
+    </div>
+
+    <!-- GPU Cards Grid -->
+    <section class="gpu-grid" th:if="${!#lists.isEmpty(gpus)}">
+        <article class="gpu-card" th:each="gpu : ${gpus}">
+            <a th:href="@{/gpu/{id}(id=${gpu.id})}" class="gpu-card-img-wrap">
+                <img th:if="${gpu.imagePath != null}" th:src="@{${gpu.imagePath}}" th:alt="${gpu.modelName}">
+                <span th:if="${gpu.imagePath == null}" style="color: var(--muted);">No Image</span>
+            </a>
+
+            <div class="gpu-card-body">
+                <div class="card-badges">
+                    <span class="badge badge-muted" th:text="${gpu.brand != null ? gpu.brand : 'GPU'}">NVIDIA</span>
+                    <span th:if="${gpu.inStock}" class="badge badge-in"
+                          th:text="'In Stock (' + ${gpu.stockQuantity} + ')'">In Stock</span>
+                    <span th:if="${!gpu.inStock}" class="badge badge-out">Out of Stock</span>
+                </div>
+
+                <a th:href="@{/gpu/{id}(id=${gpu.id})}" class="gpu-card-title" th:text="${gpu.modelName}">
+                    GPU Model Name
+                </a>
+
+                <div class="spec-chips">
+                    <span class="chip" th:if="${gpu.vramGb != null}"
+                          th:text="${gpu.vramGb + 'GB' + (gpu.vramType != null ? ' ' + gpu.vramType : '')}">12GB GDDR6</span>
+                    <span class="chip" th:if="${gpu.targetResolution != null}"
+                          th:text="${gpu.targetResolution}">1440p</span>
+                    <span class="chip" th:if="${gpu.coolingType != null}"
+                          th:text="${gpu.coolingType}">Dual Fan</span>
+                    <span class="chip" th:if="${gpu.recommendedPsuWatts != null}"
+                          th:text="${gpu.recommendedPsuWatts + 'W PSU'}">650W PSU</span>
+                </div>
+
+                <div class="gpu-card-footer">
+                    <div class="price-tag"
+                         th:text="'৳ ' + ${#numbers.formatDecimal(gpu.price, 1, 'COMMA', 0, 'POINT')}">৳ 74,500</div>
+                    <a th:href="@{/gpu/{id}(id=${gpu.id})}" class="btn btn-secondary btn-sm">Details</a>
+                </div>
+            </div>
+        </article>
+    </section>
+</main>
+
+</body>
+</html>

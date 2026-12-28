@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - GPU Store</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/chat}">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container" style="max-width: 440px; margin-top: 4rem;">
+    <div class="form-card">
+        <h1 style="margin-bottom: 0.4rem; font-size: 1.5rem;">Admin Sign In</h1>
+        <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+            Sign in to manage GPU inventory, prices, and stock.
+        </p>
+
+        <div th:if="${param.error}" class="alert alert-error">
+            Invalid username or password.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-success">
+            You have been logged out.
+        </div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="form-group" style="margin-bottom: 1rem;">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required autofocus>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 1.5rem;">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+        </form>
+    </div>
+</main>
+
+</body>
+</html>

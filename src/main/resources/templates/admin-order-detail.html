@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Order ' + ${order.orderCode} + ' - Admin'">Order Detail</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/admin}">Inventory</a>
+        <a th:href="@{/admin/orders}" class="active">Orders</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<main class="container" style="max-width: 860px;">
+    <div class="page-header">
+        <div>
+            <h1 style="font-family: monospace;" th:text="${order.orderCode}">GPU-CODE</h1>
+            <p style="color: var(--muted); font-size: 0.9rem;"
+               th:text="'Placed on ' + ${#temporals.format(order.createdAt, 'dd MMM yyyy, hh:mm a')}">Date</p>
+        </div>
+        <a th:href="@{/admin/orders}" class="btn btn-secondary btn-sm">← Back to Orders</a>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <section class="form-card" style="margin-bottom: 1.5rem;">
+        <h2 class="form-section-title">Update Fulfillment Status</h2>
+        <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+            <span>Current Status:
+                <span class="badge"
+                      th:classappend="' badge-' + ${#strings.toLowerCase(order.status.name())}"
+                      th:text="${order.status.name()}">PENDING</span>
+            </span>
+            <form th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post" class="quick-form">
+                <input type="hidden" name="from" value="detail">
+                <select name="status">
+                    <option th:each="s : ${statuses}"
+                            th:value="${s.name()}"
+                            th:text="${s.name()}"
+                            th:selected="${order.status == s}"></option>
+                </select>
+                <button type="submit" class="btn btn-success btn-sm">Update Status</button>
+            </form>
+        </div>
+        <p style="color: var(--muted); font-size: 0.82rem; margin-top: 0.7rem;">
+            Setting status to <strong>CANCELLED</strong> automatically restores the ordered quantity back to GPU stock.
+        </p>
+    </section>
+
+    <section class="form-card" style="margin-bottom: 1.5rem;">
+        <h2 class="form-section-title">Product & Pricing</h2>
+        <table class="spec-table">
+            <tbody>
+            <tr>
+                <th>GPU Model</th>
+                <td th:text="${order.gpuModelName}">GPU</td>
+            </tr>
+            <tr th:if="${order.gpuBrand != null}">
+                <th>Brand</th>
+                <td th:text="${order.gpuBrand}">Brand</td>
+            </tr>
+            <tr>
+                <th>Unit Price</th>
+                <td th:text="'৳ ' + ${#numbers.formatDecimal(order.unitPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</td>
+            </tr>
+            <tr>
+                <th>Quantity</th>
+                <td th:text="${order.quantity}">1</td>
+            </tr>
+            <tr>
+                <th>Total Price</th>
+                <td>
+                    <strong style="font-size: 1.2rem; color: var(--primary);"
+                            th:text="'৳ ' + ${#numbers.formatDecimal(order.totalPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</strong>
+                </td>
+            </tr>
+            <tr>
+                <th>Payment Status</th>
+                <td th:text="${order.paymentStatus}">Pending</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="form-card">
+        <h2 class="form-section-title">Customer & Delivery Address</h2>
+        <table class="spec-table">
+            <tbody>
+            <tr>
+                <th>Name</th>
+                <td th:text="${order.customerName}">Name</td>
+            </tr>
+            <tr>
+                <th>Phone</th>
+                <td th:text="${order.customerPhone}">Phone</td>
+            </tr>
+            <tr th:if="${order.customerEmail != null}">
+                <th>Email</th>
+                <td th:text="${order.customerEmail}">Email</td>
+            </tr>
+            <tr>
+                <th>City / District</th>
+                <td th:text="${order.city}">City</td>
+            </tr>
+            <tr>
+                <th>Address</th>
+                <td th:text="${order.deliveryAddress}">Address</td>
+            </tr>
+            <tr th:if="${order.notes != null}">
+                <th>Notes</th>
+                <td th:text="${order.notes}">Notes</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${gpu.modelName} + ' - GPU Store'">GPU Details</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/track}">Track Order</a>
+        <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div style="margin-bottom: 1.2rem;">
+        <a th:href="@{/}" class="btn btn-secondary btn-sm">← Back to All GPUs</a>
+    </div>
+
+    <section class="detail-layout">
+        <div class="detail-img-box">
+            <img th:if="${gpu.imagePath != null}" th:src="@{${gpu.imagePath}}" th:alt="${gpu.modelName}">
+            <span th:if="${gpu.imagePath == null}" style="color: var(--muted);">No Product Image</span>
+        </div>
+
+        <div>
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.7rem;">
+                <span class="badge badge-muted" th:if="${gpu.brand != null}" th:text="${gpu.brand}">NVIDIA</span>
+                <span th:if="${gpu.inStock}" class="badge badge-in"
+                      th:text="'In Stock (' + ${gpu.stockQuantity} + ' available)'">In Stock</span>
+                <span th:if="${!gpu.inStock}" class="badge badge-out">Out of Stock</span>
+            </div>
+
+            <h1 style="font-size: 1.7rem; line-height: 1.25;" th:text="${gpu.modelName}">GPU Name</h1>
+
+            <div class="detail-price"
+                 th:text="'৳ ' + ${#numbers.formatDecimal(gpu.price, 1, 'COMMA', 0, 'POINT')}">৳ 0</div>
+
+            <p th:if="${gpu.warrantyMonths != null}" style="color: var(--muted); font-size: 0.92rem;">
+                Official Warranty: <strong style="color: var(--text);" th:text="${gpu.warrantyMonths} + ' Months'">36 Months</strong>
+            </p>
+
+            <div class="detail-note" th:if="${gpu.description != null}">
+                <strong style="display: block; margin-bottom: 0.25rem; color: #fff;">Shopkeeper Note</strong>
+                <span th:text="${gpu.description}">Description</span>
+            </div>
+
+            <div style="margin-top: 1.4rem; display: flex; gap: 0.8rem; flex-wrap: wrap;">
+                <a th:if="${gpu.inStock}" th:href="@{/order/{id}(id=${gpu.id})}" class="btn btn-primary">
+                    Checkout / Buy Now
+                </a>
+                <span th:if="${!gpu.inStock}" class="btn btn-secondary" style="opacity: 0.6; cursor: not-allowed;">Out of Stock</span>
+                <a th:href="@{/chat(gpuId=${gpu.id})}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+                    Ask AI Shopkeeper About This GPU
+                </a>
+                <a th:href="@{/}" class="btn btn-secondary">Browse More</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Consumer Spec Sheet (only shows non-NULL specs) -->
+    <section class="spec-sheet">
+        <h2>Full Specifications & PC Compatibility</h2>
+        <table class="spec-table">
+            <tbody>
+            <tr th:if="${gpu.brand != null}">
+                <th>Chipset Brand</th>
+                <td th:text="${gpu.brand}">NVIDIA</td>
+            </tr>
+            <tr th:if="${gpu.vramGb != null || gpu.vramType != null}">
+                <th>Video Memory (VRAM)</th>
+                <td th:text="${(gpu.vramGb != null ? gpu.vramGb + ' GB ' : '') + (gpu.vramType != null ? gpu.vramType : '')}">12 GB GDDR6X</td>
+            </tr>
+            <tr th:if="${gpu.targetResolution != null}">
+                <th>Target Gaming Resolution</th>
+                <td th:text="${gpu.targetResolution}">1440p</td>
+            </tr>
+            <tr th:if="${gpu.bestFor != null}">
+                <th>Best For</th>
+                <td th:text="${gpu.bestFor}">1440p Gaming, Blender</td>
+            </tr>
+            <tr th:if="${gpu.keyFeatures != null}">
+                <th>Key Features</th>
+                <td th:text="${gpu.keyFeatures}">DLSS 4, Ray Tracing</td>
+            </tr>
+            <tr th:if="${gpu.recommendedPsuWatts != null}">
+                <th>Recommended Power Supply (PSU)</th>
+                <td th:text="${gpu.recommendedPsuWatts} + ' W'">650 W</td>
+            </tr>
+            <tr th:if="${gpu.coolingType != null}">
+                <th>Cooling System</th>
+                <td th:text="${gpu.coolingType}">Dual Fan</td>
+            </tr>
+            <tr th:if="${gpu.lengthMm != null}">
+                <th>Card Length (Case Clearance)</th>
+                <td th:text="${gpu.lengthMm} + ' mm'">267 mm</td>
+            </tr>
+            <tr th:if="${gpu.displayOutputs != null}">
+                <th>Display Outputs</th>
+                <td th:text="${gpu.displayOutputs}">1x HDMI 2.1, 3x DisplayPort</td>
+            </tr>
+            <tr th:if="${gpu.warrantyMonths != null}">
+                <th>Warranty</th>
+                <td th:text="${gpu.warrantyMonths} + ' Months'">36 Months</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+</body>
+</html>

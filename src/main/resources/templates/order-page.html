@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Checkout - ' + ${gpu.modelName}">Checkout</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/track}">Track Order</a>
+        <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Checkout &amp; Order Details</h1>
+            <p style="color: var(--muted); font-size: 0.92rem;">
+                Complete your delivery details and confirm your order.
+            </p>
+        </div>
+        <a th:href="@{/gpu/{id}(id=${gpu.id})}" class="btn btn-secondary btn-sm">&larr; Back to Product</a>
+    </div>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <form th:action="@{/order/place}" method="post" class="checkout-layout">
+        <input type="hidden" name="gpuId" th:value="${gpu.id}">
+
+        <!-- Left: Shipping & Customer Details -->
+        <section class="form-card">
+            <h2 class="form-section-title">1. Customer &amp; Delivery Information</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="fullName">Full Name *</label>
+                    <input type="text" id="fullName" name="fullName" required
+                           th:value="${fullName}" placeholder="e.g., Tanvir Ahmed">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Phone Number *</label>
+                    <input type="text" id="phone" name="phone" required
+                           th:value="${phone}" placeholder="e.g., 017XXXXXXXX">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email Address <span class="optional-tag">(Optional)</span></label>
+                    <input type="email" id="email" name="email"
+                           th:value="${email}" placeholder="e.g., you@example.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="city">City / District *</label>
+                    <input type="text" id="city" name="city" required
+                           th:value="${city}" placeholder="e.g., Dhaka">
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="deliveryAddress">Full Delivery Address *</label>
+                    <textarea id="deliveryAddress" name="deliveryAddress" rows="3" required
+                              th:text="${deliveryAddress}" placeholder="House, Road, Block/Area, Post Code"></textarea>
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="notes">Order Notes <span class="optional-tag">(Optional)</span></label>
+                    <textarea id="notes" name="notes" rows="2"
+                              th:text="${notes}" placeholder="Delivery time preference or landmark"></textarea>
+                </div>
+            </div>
+
+            <div class="detail-note" style="margin-top: 1.5rem; margin-bottom: 0;">
+                <strong style="display: block; color: #fff; margin-bottom: 0.25rem;">Payment Information</strong>
+                Online payment gateway will be added soon. Clicking <strong>Checkout</strong> will reserve your stock and take you directly to your order confirmation with your unique order code.
+            </div>
+        </section>
+
+        <!-- Right: Order Summary & Live Quantity -->
+        <aside class="form-card order-summary-card">
+            <h2 class="form-section-title">2. Order Summary</h2>
+
+            <div class="summary-product">
+                <img th:if="${gpu.imagePath != null}" th:src="@{${gpu.imagePath}}" th:alt="${gpu.modelName}" class="thumb">
+                <div th:if="${gpu.imagePath == null}" class="thumb-placeholder">No Img</div>
+                <div>
+                    <div style="font-weight: 700; line-height: 1.3;" th:text="${gpu.modelName}">GPU Model</div>
+                    <div style="font-size: 0.82rem; color: var(--muted); margin-top: 0.2rem;">
+                        <span th:if="${gpu.brand != null}" th:text="${gpu.brand} + ' • '">NVIDIA • </span>
+                        <span th:text="${gpu.stockQuantity} + ' in stock'">5 in stock</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 1.2rem;">
+                <label for="quantity">Quantity</label>
+                <input type="number" id="quantity" name="quantity" min="1"
+                       th:max="${gpu.stockQuantity}"
+                       th:value="${quantity}"
+                       th:data-unit-price="${gpu.price}"
+                       required style="width: 110px;">
+            </div>
+
+            <div class="summary-rows">
+                <div class="summary-row">
+                    <span>Unit Price</span>
+                    <span th:text="'৳ ' + ${#numbers.formatDecimal(gpu.price, 1, 'COMMA', 0, 'POINT')}">৳ 0</span>
+                </div>
+                <div class="summary-row">
+                    <span>Quantity</span>
+                    <span id="summaryQty" th:text="'× ' + ${quantity}">× 1</span>
+                </div>
+                <div class="summary-row">
+                    <span>Payment</span>
+                    <span>Pending (Later)</span>
+                </div>
+                <div class="summary-row summary-total">
+                    <span>Total Price</span>
+                    <span id="summaryTotal"
+                          th:text="'৳ ' + ${#numbers.formatDecimal(totalPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.85rem; margin-top: 1.2rem; font-size: 1rem;">
+                Checkout &amp; Place Order
+            </button>
+        </aside>
+    </form>
+</main>
+
+<script>
+    const qtyInput = document.getElementById('quantity');
+    const summaryQty = document.getElementById('summaryQty');
+    const summaryTotal = document.getElementById('summaryTotal');
+    const unitPrice = parseFloat(qtyInput.dataset.unitPrice) || 0;
+    const maxStock = parseInt(qtyInput.max, 10) || 1;
+
+    function updateLiveTotal(clampInput) {
+        let qty = parseInt(qtyInput.value, 10);
+        if (isNaN(qty) || qty < 1) {
+            qty = clampInput ? 1 : 0;
+        } else if (qty > maxStock) {
+            qty = maxStock;
+        }
+        if (clampInput) {
+            qtyInput.value = qty;
+        }
+        const total = unitPrice * qty;
+        summaryQty.textContent = '\u00D7 ' + qty;
+        summaryTotal.textContent = '৳ ' + Math.round(total).toLocaleString('en-US');
+    }
+
+    qtyInput.addEventListener('input', () => updateLiveTotal(false));
+    qtyInput.addEventListener('change', () => updateLiveTotal(true));
+</script>
+
+</body>
+</html>

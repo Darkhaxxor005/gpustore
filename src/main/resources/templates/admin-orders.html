@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Orders - GPU Store</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/admin}">Inventory</a>
+        <a th:href="@{/admin/orders}" class="active">Orders</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>Order Tracking</h1>
+            <p style="color: var(--muted); font-size: 0.92rem;">Track customer orders, view unique order codes, and update fulfillment status.</p>
+        </div>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-value" th:text="${totalOrders}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Pending</div>
+            <div class="stat-value" style="color: var(--warning);" th:text="${pendingCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Delivered</div>
+            <div class="stat-value" style="color: var(--success);" th:text="${deliveredCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Active Revenue (BDT)</div>
+            <div class="stat-value" style="font-size: 1.45rem;"
+                 th:text="'৳ ' + ${#numbers.formatDecimal(totalRevenue, 1, 'COMMA', 0, 'POINT')}">৳ 0</div>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <form th:action="@{/admin/orders}" method="get" class="filter-bar">
+        <div style="display: grid; grid-template-columns: 2fr 1fr auto auto; gap: 0.85rem; align-items: end;">
+            <div class="form-group">
+                <label for="keyword">Search</label>
+                <input type="text" id="keyword" name="keyword" th:value="${keyword}"
+                       placeholder="Order code, customer name, phone, or GPU...">
+            </div>
+
+            <div class="form-group">
+                <label for="status">Status</label>
+                <select id="status" name="status">
+                    <option value="">All Statuses</option>
+                    <option th:each="s : ${statuses}"
+                            th:value="${s.name()}"
+                            th:text="${s.name()}"
+                            th:selected="${selectedStatus == s.name()}"></option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="height: 41px;">Filter</button>
+            <a th:href="@{/admin/orders}" class="btn btn-secondary" style="height: 41px; display: inline-flex; align-items: center;">Reset</a>
+        </div>
+    </form>
+
+    <div class="table-wrapper">
+        <div th:if="${#lists.isEmpty(orders)}" class="empty-state">
+            <p>No orders found yet.</p>
+        </div>
+
+        <table th:if="${!#lists.isEmpty(orders)}">
+            <thead>
+            <tr>
+                <th>Order Code & Date</th>
+                <th>Customer</th>
+                <th>Product & Qty</th>
+                <th>Total (BDT)</th>
+                <th>Update Status</th>
+                <th>Details</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="order : ${orders}">
+                <td>
+                    <strong style="font-family: monospace; font-size: 0.92rem;" th:text="${order.orderCode}">GPU-CODE</strong>
+                    <div style="font-size: 0.78rem; color: var(--muted);"
+                         th:text="${#temporals.format(order.createdAt, 'dd MMM yyyy, hh:mm a')}">Date</div>
+                </td>
+                <td>
+                    <div style="font-weight: 600;" th:text="${order.customerName}">Customer</div>
+                    <div style="font-size: 0.82rem; color: var(--muted);" th:text="${order.customerPhone}">Phone</div>
+                    <div style="font-size: 0.78rem; color: var(--muted);" th:text="${order.city}">City</div>
+                </td>
+                <td>
+                    <div style="max-width: 230px;" th:text="${order.gpuModelName}">GPU</div>
+                    <div style="font-size: 0.82rem; color: var(--muted);" th:text="'Qty: ' + ${order.quantity}">Qty: 1</div>
+                </td>
+                <td>
+                    <strong th:text="'৳ ' + ${#numbers.formatDecimal(order.totalPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</strong>
+                </td>
+                <td>
+                    <div style="margin-bottom: 0.35rem;">
+                        <span class="badge"
+                              th:classappend="' badge-' + ${#strings.toLowerCase(order.status.name())}"
+                              th:text="${order.status.name()}">PENDING</span>
+                    </div>
+                    <form th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post" class="quick-form">
+                        <input type="hidden" name="from" value="list">
+                        <select name="status" style="padding: 0.3rem 0.5rem; font-size: 0.8rem;">
+                            <option th:each="s : ${statuses}"
+                                    th:value="${s.name()}"
+                                    th:text="${s.name()}"
+                                    th:selected="${order.status == s}"></option>
+                        </select>
+                        <button type="submit" class="btn btn-success btn-sm">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <a th:href="@{/admin/orders/{id}(id=${order.id})}" class="btn btn-secondary btn-sm">View</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+</body>
+</html>

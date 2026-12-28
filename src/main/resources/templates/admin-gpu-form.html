@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle}">GPU Form</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/admin}" class="active">Admin Panel</a>
+        <a th:href="@{/admin/orders}">Orders</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <h1 th:text="${pageTitle}">Add New GPU</h1>
+        <a th:href="@{/admin}" class="btn btn-secondary">← Back to Inventory</a>
+    </div>
+
+    <div class="form-card">
+        <form th:action="@{/admin/save}" th:object="${gpu}" method="post" enctype="multipart/form-data">
+            <input type="hidden" th:field="*{id}">
+
+            <!-- Section 1: Core Info -->
+            <h2 class="form-section-title">1. Core Product Information</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="modelName">GPU Model Name *</label>
+                    <input type="text" id="modelName" th:field="*{modelName}" required
+                           placeholder="e.g., ASUS Dual RTX 4070 Super 12GB OC">
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Price (BDT ৳) *</label>
+                    <input type="number" id="price" th:field="*{price}" step="0.01" min="0" required
+                           placeholder="e.g., 78500">
+                </div>
+
+                <div class="form-group">
+                    <label for="stockQuantity">Stock Quantity *</label>
+                    <input type="number" id="stockQuantity" th:field="*{stockQuantity}" min="0" required
+                           placeholder="e.g., 10">
+                </div>
+
+                <div class="form-group">
+                    <label for="brand">Chipset Brand <span class="optional-tag">(Optional)</span></label>
+                    <select id="brand" th:field="*{brand}">
+                        <option value="">-- Not Specified --</option>
+                        <option value="NVIDIA">NVIDIA</option>
+                        <option value="AMD">AMD</option>
+                        <option value="Intel">Intel</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="warrantyMonths">Warranty (Months) <span class="optional-tag">(Optional)</span></label>
+                    <input type="number" id="warrantyMonths" th:field="*{warrantyMonths}" min="0"
+                           placeholder="e.g., 36">
+                </div>
+
+                <div class="form-group">
+                    <label>Storefront Visibility</label>
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="active" th:field="*{active}">
+                        <label for="active" style="font-weight: 400;">Show this GPU on the storefront & AI Shopkeeper</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Product Image -->
+            <h2 class="form-section-title">2. Product Image</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="imageFile">Upload GPU Photo <span class="optional-tag">(Optional, JPG/PNG/WebP up to 5MB)</span></label>
+                    <input type="file" id="imageFile" name="imageFile" accept="image/*">
+                </div>
+                <div class="form-group" th:if="${gpu.imagePath != null}">
+                    <label>Current Image</label>
+                    <img th:src="@{${gpu.imagePath}}" alt="Current GPU" style="max-width: 180px; border-radius: 8px; border: 1px solid var(--border);">
+                </div>
+            </div>
+
+            <!-- Section 3: Consumer Performance -->
+            <h2 class="form-section-title">3. Performance & Use Case (For Buyers & AI)</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="vramGb">VRAM Size (GB) <span class="optional-tag">(Optional)</span></label>
+                    <input type="number" id="vramGb" th:field="*{vramGb}" min="1" placeholder="e.g., 12">
+                </div>
+
+                <div class="form-group">
+                    <label for="vramType">VRAM Type <span class="optional-tag">(Optional)</span></label>
+                    <input type="text" id="vramType" th:field="*{vramType}" placeholder="e.g., GDDR6, GDDR6X, GDDR7">
+                </div>
+
+                <div class="form-group">
+                    <label for="targetResolution">Best Gaming Resolution <span class="optional-tag">(Optional)</span></label>
+                    <select id="targetResolution" th:field="*{targetResolution}">
+                        <option value="">-- Not Specified --</option>
+                        <option value="1080p">1080p Full HD</option>
+                        <option value="1440p">1440p QHD</option>
+                        <option value="4K">4K UHD</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="bestFor">Best For <span class="optional-tag">(Optional)</span></label>
+                    <input type="text" id="bestFor" th:field="*{bestFor}"
+                           placeholder="e.g., 1440p Gaming, Video Editing, Blender, Local AI">
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="keyFeatures">Key Features <span class="optional-tag">(Optional)</span></label>
+                    <input type="text" id="keyFeatures" th:field="*{keyFeatures}"
+                           placeholder="e.g., DLSS 3.5, Ray Tracing, AV1 Encoding, Quiet Zero-RPM Fans">
+                </div>
+            </div>
+
+            <!-- Section 4: PC Compatibility -->
+            <h2 class="form-section-title">4. PC Compatibility & Shopkeeper Note</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="recommendedPsuWatts">Recommended PSU (Watts) <span class="optional-tag">(Optional)</span></label>
+                    <input type="number" id="recommendedPsuWatts" th:field="*{recommendedPsuWatts}" min="100"
+                           placeholder="e.g., 650">
+                </div>
+
+                <div class="form-group">
+                    <label for="coolingType">Cooling Type <span class="optional-tag">(Optional)</span></label>
+                    <select id="coolingType" th:field="*{coolingType}">
+                        <option value="">-- Not Specified --</option>
+                        <option value="Single Fan">Single Fan</option>
+                        <option value="Dual Fan">Dual Fan</option>
+                        <option value="Triple Fan">Triple Fan</option>
+                        <option value="Liquid Cooled">Liquid Cooled</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="lengthMm">Card Length (mm) <span class="optional-tag">(Optional — for PC case fit)</span></label>
+                    <input type="number" id="lengthMm" th:field="*{lengthMm}" min="100" placeholder="e.g., 267">
+                </div>
+
+                <div class="form-group">
+                    <label for="displayOutputs">Display Ports <span class="optional-tag">(Optional)</span></label>
+                    <input type="text" id="displayOutputs" th:field="*{displayOutputs}"
+                           placeholder="e.g., 1x HDMI 2.1, 3x DisplayPort 1.4a">
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="description">Shopkeeper Note / Description <span class="optional-tag">(Optional)</span></label>
+                    <textarea id="description" th:field="*{description}" rows="3"
+                              placeholder="Any extra real-world advice (e.g., great for compact cases, power adapter included, very cool temps)."></textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save GPU</button>
+                <a th:href="@{/admin}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+</body>
+</html>

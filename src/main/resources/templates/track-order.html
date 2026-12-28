@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Order - GPU Store</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/track}">Track Order</a>
+        <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container" style="max-width: 820px;">
+    <div class="page-header">
+        <div>
+            <h1>Track Your Order</h1>
+            <p style="color: var(--muted); font-size: 0.92rem;">
+                Enter your unique order code to check the live status of your GPU order.
+            </p>
+        </div>
+        <a th:href="@{/}" class="btn btn-secondary btn-sm">← Back to Store</a>
+    </div>
+
+    <!-- Search Form -->
+    <section class="form-card" style="margin-bottom: 1.5rem;">
+        <form th:action="@{/track}" method="get" class="track-form">
+            <div class="form-group" style="flex: 1;">
+                <label for="code">Order Code</label>
+                <input type="text" id="code" name="code" required
+                       th:value="${searchCode}"
+                       placeholder="e.g., GPU-20261228-7K4M9Q"
+                       style="font-family: monospace; letter-spacing: 0.5px;">
+            </div>
+            <button type="submit" class="btn btn-primary" style="height: 41px; padding: 0 1.4rem;">
+                Track Order
+            </button>
+        </form>
+    </section>
+
+    <!-- Not Found Alert -->
+    <div th:if="${notFound}" class="alert alert-error">
+        No order found for code <strong style="font-family: monospace;" th:text="${searchCode}">CODE</strong>.
+        Please check the code from your order confirmation page and try again.
+    </div>
+
+    <!-- Order Found -->
+    <section th:if="${order != null}" class="form-card">
+        <div class="track-result-header">
+            <div>
+                <div style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px;">
+                    Order Code
+                </div>
+                <div style="font-family: monospace; font-size: 1.35rem; font-weight: 800; color: #fff;"
+                     th:text="${order.orderCode}">GPU-CODE</div>
+                <div style="font-size: 0.85rem; color: var(--muted); margin-top: 0.2rem;"
+                     th:text="'Placed on ' + ${#temporals.format(order.createdAt, 'dd MMM yyyy, hh:mm a')}">
+                    Date
+                </div>
+            </div>
+            <span class="badge"
+                  style="font-size: 0.88rem; padding: 0.35rem 0.85rem;"
+                  th:classappend="' badge-' + ${#strings.toLowerCase(order.status.name())}"
+                  th:text="${order.status.name()}">PENDING</span>
+        </div>
+
+        <!-- Cancelled Banner -->
+        <div th:if="${stepIndex == -1}" class="alert alert-error" style="margin-top: 1.2rem;">
+            This order has been <strong>CANCELLED</strong>. If you believe this is a mistake, please contact support with your order code.
+        </div>
+
+        <!-- 4-Step Progress Bar (Pure CSS) -->
+        <div th:if="${stepIndex > 0}" class="track-stepper">
+            <div class="track-step" th:classappend="${stepIndex > 1 ? 'done' : (stepIndex == 1 ? 'active' : '')}">
+                <div class="track-dot">1</div>
+                <div class="track-label">Pending</div>
+            </div>
+            <div class="track-step" th:classappend="${stepIndex > 2 ? 'done' : (stepIndex == 2 ? 'active' : '')}">
+                <div class="track-dot">2</div>
+                <div class="track-label">Confirmed</div>
+            </div>
+            <div class="track-step" th:classappend="${stepIndex > 3 ? 'done' : (stepIndex == 3 ? 'active' : '')}">
+                <div class="track-dot">3</div>
+                <div class="track-label">Shipped</div>
+            </div>
+            <div class="track-step" th:classappend="${stepIndex == 4 ? 'done' : ''}">
+                <div class="track-dot">4</div>
+                <div class="track-label">Delivered</div>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <h2 class="form-section-title" style="margin-top: 1.6rem;">Order Summary</h2>
+        <div class="table-wrapper" style="border: none;">
+            <table class="spec-table">
+                <tbody>
+                <tr>
+                    <th>Product</th>
+                    <td>
+                        <strong th:text="${order.gpuModelName}">GPU Model</strong>
+                        <span th:if="${order.gpuBrand != null}" style="color: var(--muted);"
+                              th:text="' (' + ${order.gpuBrand} + ')'"></span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Quantity</th>
+                    <td th:text="${order.quantity}">1</td>
+                </tr>
+                <tr>
+                    <th>Unit Price</th>
+                    <td th:text="'৳ ' + ${#numbers.formatDecimal(order.unitPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</td>
+                </tr>
+                <tr>
+                    <th>Total Price</th>
+                    <td>
+                        <strong style="font-size: 1.2rem; color: var(--primary);"
+                                th:text="'৳ ' + ${#numbers.formatDecimal(order.totalPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</strong>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Payment Status</th>
+                    <td th:text="${order.paymentStatus}">PENDING (Gateway Coming Soon)</td>
+                </tr>
+                <tr>
+                    <th>Delivery City</th>
+                    <td th:text="${order.city}">Dhaka</td>
+                </tr>
+                <tr>
+                    <th>Contact Phone</th>
+                    <td style="font-family: monospace;" th:text="${maskedPhone}">017****89</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+</body>
+</html>

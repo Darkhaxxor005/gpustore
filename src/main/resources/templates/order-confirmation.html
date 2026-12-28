@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Order Confirmed - ' + ${order.orderCode}">Order Confirmed</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/}">Storefront</a>
+        <a th:href="@{/chat}" target="_blank" rel="noopener noreferrer">AI Shopkeeper</a>
+    </div>
+</nav>
+
+<main class="container" style="max-width: 820px;">
+    <section class="confirmation-hero">
+        <div class="badge badge-in" style="margin-bottom: 0.8rem; font-size: 0.85rem;">Order Placed Successfully</div>
+        <h1>Thank You for Your Order!</h1>
+        <p style="color: var(--muted); margin-top: 0.35rem;">
+            Save your unique order code below to track or reference your order.
+        </p>
+
+        <div class="order-code-box">
+            <span style="font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;">Your Unique Order Code</span>
+            <div class="order-code-value" th:text="${order.orderCode}">GPU-20261228-XXXXXX</div>
+        </div>
+    </section>
+
+    <section class="form-card" style="margin-bottom: 1.5rem;">
+        <h2 class="form-section-title">Order Details</h2>
+        <div class="table-wrapper" style="border: none;">
+            <table class="spec-table">
+                <tbody>
+                <tr>
+                    <th>Order Code</th>
+                    <td><strong th:text="${order.orderCode}">GPU-CODE</strong></td>
+                </tr>
+                <tr>
+                    <th>Order Date</th>
+                    <td th:text="${#temporals.format(order.createdAt, 'dd MMM yyyy, hh:mm a')}">28 Dec 2026</td>
+                </tr>
+                <tr>
+                    <th>Order Status</th>
+                    <td><span class="badge badge-pending" th:text="${order.status}">PENDING</span></td>
+                </tr>
+                <tr>
+                    <th>Payment Status</th>
+                    <td th:text="${order.paymentStatus}">PENDING (Gateway Coming Soon)</td>
+                </tr>
+                <tr>
+                    <th>Product</th>
+                    <td>
+                        <strong th:text="${order.gpuModelName}">GPU Model</strong>
+                        <span th:if="${order.gpuBrand != null}" style="color: var(--muted);"
+                              th:text="' (' + ${order.gpuBrand} + ')'"></span>
+                    </td>
+                </tr>
+                <tr>
+                    <th>Unit Price</th>
+                    <td th:text="'৳ ' + ${#numbers.formatDecimal(order.unitPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</td>
+                </tr>
+                <tr>
+                    <th>Quantity</th>
+                    <td th:text="${order.quantity}">1</td>
+                </tr>
+                <tr>
+                    <th>Total Price</th>
+                    <td>
+                        <strong style="font-size: 1.25rem; color: var(--primary);"
+                                th:text="'৳ ' + ${#numbers.formatDecimal(order.totalPrice, 1, 'COMMA', 0, 'POINT')}">৳ 0</strong>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="form-card" style="margin-bottom: 1.5rem;">
+        <h2 class="form-section-title">Delivery Information</h2>
+        <div class="table-wrapper" style="border: none;">
+            <table class="spec-table">
+                <tbody>
+                <tr>
+                    <th>Customer Name</th>
+                    <td th:text="${order.customerName}">Name</td>
+                </tr>
+                <tr>
+                    <th>Phone Number</th>
+                    <td th:text="${order.customerPhone}">017...</td>
+                </tr>
+                <tr th:if="${order.customerEmail != null}">
+                    <th>Email</th>
+                    <td th:text="${order.customerEmail}">email@example.com</td>
+                </tr>
+                <tr>
+                    <th>City / District</th>
+                    <td th:text="${order.city}">Dhaka</td>
+                </tr>
+                <tr>
+                    <th>Delivery Address</th>
+                    <td th:text="${order.deliveryAddress}">Address</td>
+                </tr>
+                <tr th:if="${order.notes != null}">
+                    <th>Notes</th>
+                    <td th:text="${order.notes}">Notes</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div style="display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center;">
+        <a th:href="@{/}" class="btn btn-primary">Continue Shopping</a>
+        <a th:href="@{/chat}" class="btn btn-secondary">Ask AI Shopkeeper</a>
+        <span style="color: var(--muted); font-size: 0.85rem; margin-left: auto;">Tip: Press Ctrl + P to save or print this receipt.</span>
+    </div>
+</main>
+
+</body>
+</html>

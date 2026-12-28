@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Inventory - GPU Store</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<nav class="navbar">
+    <a th:href="@{/}" class="brand-logo">GPU<span>Store</span></a>
+    <div class="nav-links">
+        <a th:href="@{/admin}" class="active">Admin Panel</a>
+        <a th:href="@{/admin/orders}">Orders</a>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+        </form>
+    </div>
+</nav>
+
+<main class="container">
+    <div class="page-header">
+        <div>
+            <h1>GPU Inventory Manager</h1>
+            <p style="color: var(--muted); font-size: 0.92rem;">Add GPUs, edit specs, or quickly update BDT price & stock.</p>
+        </div>
+        <a th:href="@{/admin/new}" class="btn btn-primary">+ Add New GPU</a>
+    </div>
+
+    <div th:if="${message}" class="alert alert-success" th:text="${message}"></div>
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Total GPUs</div>
+            <div class="stat-value" th:text="${totalCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">In Stock</div>
+            <div class="stat-value" style="color: var(--success);" th:text="${inStockCount}">0</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Out of Stock</div>
+            <div class="stat-value" style="color: var(--danger);" th:text="${outOfStockCount}">0</div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <div th:if="${#lists.isEmpty(gpus)}" class="empty-state">
+            <p style="margin-bottom: 1rem;">No GPUs in database yet.</p>
+            <a th:href="@{/admin/new}" class="btn btn-primary">Add Your First GPU</a>
+        </div>
+
+        <table th:if="${!#lists.isEmpty(gpus)}">
+            <thead>
+            <tr>
+                <th>Image</th>
+                <th>GPU Model</th>
+                <th>Quick Specs</th>
+                <th>Status</th>
+                <th>Quick Update (Price BDT / Stock)</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="gpu : ${gpus}">
+                <td>
+                    <img th:if="${gpu.imagePath != null}" th:src="@{${gpu.imagePath}}" alt="GPU" class="thumb">
+                    <div th:if="${gpu.imagePath == null}" class="thumb-placeholder">No Img</div>
+                </td>
+                <td>
+                    <strong th:text="${gpu.modelName}">RTX 4070</strong>
+                    <div style="font-size: 0.8rem; color: var(--muted);">
+                        <span th:text="${gpu.brand != null ? gpu.brand : 'Unbranded'}">NVIDIA</span>
+                        <span th:if="${!gpu.active}"> • Hidden</span>
+                    </div>
+                </td>
+                <td style="font-size: 0.85rem; color: var(--muted);">
+                    <div th:if="${gpu.vramGb != null}" th:text="${gpu.vramGb + 'GB ' + (gpu.vramType != null ? gpu.vramType : '')}">12GB GDDR6X</div>
+                    <div th:if="${gpu.targetResolution != null}" th:text="'Target: ' + ${gpu.targetResolution}">1440p</div>
+                    <div th:if="${gpu.recommendedPsuWatts != null}" th:text="'PSU: ' + ${gpu.recommendedPsuWatts} + 'W'">650W</div>
+                </td>
+                <td>
+                    <span th:if="${gpu.inStock}" class="badge badge-in">In Stock</span>
+                    <span th:if="${!gpu.inStock}" class="badge badge-out">Out of Stock</span>
+                </td>
+                <td>
+                    <form th:action="@{/admin/quick-update/{id}(id=${gpu.id})}" method="post" class="quick-form">
+                        <label style="font-size: 0.8rem;">৳</label>
+                        <input type="number" name="price" step="0.01" min="0" required
+                               th:value="${gpu.price}" class="quick-input" title="Price in BDT">
+                        <input type="number" name="stockQuantity" min="0" required
+                               th:value="${gpu.stockQuantity}" class="quick-input quick-input-stock" title="Stock Quantity">
+                        <button type="submit" class="btn btn-success btn-sm">Save</button>
+                    </form>
+                </td>
+                <td>
+                    <div class="actions-cell">
+                        <a th:href="@{/admin/edit/{id}(id=${gpu.id})}" class="btn btn-secondary btn-sm">Edit</a>
+                        <form th:action="@{/admin/delete/{id}(id=${gpu.id})}" method="post">
+                            <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+</body>
+</html>
